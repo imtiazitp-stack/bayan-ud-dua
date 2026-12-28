@@ -5,6 +5,8 @@ workflows:
     environment:
       flutter: stable
     scripts:
+      - name: Apply the latest app files (from bayan-latest.zip)
+        script: unzip -o bayan-latest.zip
       - name: Get Flutter packages
         script: flutter pub get
       - name: Build Android APK (for quick testing on a real phone)
@@ -34,6 +36,8 @@ workflows:
       xcode: latest
       cocoapods: default
     scripts:
+      - name: Apply the latest app files (from bayan-latest.zip)
+        script: unzip -o bayan-latest.zip
       - name: Get Flutter packages
         script: flutter pub get
       - name: Build iOS (no code signing yet — needs Apple Developer setup)
