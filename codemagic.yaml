@@ -1,7 +1,16 @@
 workflows:
   android-build:
-    name: Bayan-udh-Dua — Android build
+    name: Bayan-ud-Dua — Android build
     max_build_duration: 30
+    # Starts this build by itself after every upload to GitHub.
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+      cancel_previous_builds: true
     environment:
       flutter: stable
     scripts:
@@ -24,12 +33,67 @@ workflows:
           success: true
           failure: true
 
+  # Makes the signing key for the Play Store. Run it ONCE only, by hand.
+  # It needs a secret variable KEY_PASSWORD in the group "signing".
+  make-signing-key:
+    name: Bayan-ud-Dua — Make signing key (run once)
+    max_build_duration: 10
+    environment:
+      groups:
+        - signing
+    scripts:
+      - name: Make the key
+        script: |
+          set -e
+          if [ "${#KEY_PASSWORD}" -lt 8 ]; then
+            echo "KEY_PASSWORD is missing or shorter than 8 characters."
+            exit 1
+          fi
+          keytool -genkeypair -keystore bayan-upload-key.keystore -storetype PKCS12 \
+            -keyalg RSA -keysize 2048 -validity 10000 -alias bayan \
+            -dname "CN=Bayan-ud-Dua" \
+            -storepass:env KEY_PASSWORD -keypass:env KEY_PASSWORD
+    artifacts:
+      - bayan-upload-key.keystore
+
+  # Builds the file for the Play Store. Run it by hand when a version is ready.
+  # It needs the key saved in Codemagic with the reference name bayan_key.
+  play-store-build:
+    name: Bayan-ud-Dua — Play Store build
+    max_build_duration: 30
+    environment:
+      flutter: stable
+      android_signing:
+        - bayan_key
+    scripts:
+      - name: Apply the latest app files (from bayan-latest.zip)
+        script: unzip -o bayan-latest.zip
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Build Android App Bundle (for Play Store submission)
+        script: flutter build appbundle --release --build-number=$PROJECT_BUILD_NUMBER
+      - name: Check that it is signed with our own key
+        script: |
+          set -e
+          keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab > cert.txt
+          cat cert.txt
+          grep -q "CN=Bayan-ud-Dua" cert.txt
+    artifacts:
+      - build/app/outputs/bundle/release/*.aab
+    publishing:
+      email:
+        recipients:
+          - imtiaz.itp@gmail.com
+        notify:
+          success: true
+          failure: true
+
   # iOS workflow — enable this once you have an Apple Developer account
   # ($99/year, at developer.apple.com) and have connected it inside
   # Codemagic (Teams > Integrations > Apple Developer Portal).
   # Until then, leave this workflow as-is; it simply won't run.
   ios-build:
-    name: Bayan-udh-Dua — iOS build
+    name: Bayan-ud-Dua — iOS build
     max_build_duration: 60
     environment:
       flutter: stable
