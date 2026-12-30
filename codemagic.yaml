@@ -88,10 +88,48 @@ workflows:
           success: true
           failure: true
 
-  # iOS workflow — enable this once you have an Apple Developer account
-  # ($99/year, at developer.apple.com) and have connected it inside
-  # Codemagic (Teams > Integrations > Apple Developer Portal).
-  # Until then, leave this workflow as-is; it simply won't run.
+  # Builds the iPhone app and sends it to App Store Connect (TestFlight).
+  # Run it by hand. It needs, in Codemagic: the Apple key saved with the name
+  # bayan-apple, an Apple Distribution certificate, and the App Store profile
+  # for com.bayanuddua.
+  ios-store-build:
+    name: Bayan-ud-Dua — iPhone TestFlight build
+    max_build_duration: 60
+    integrations:
+      app_store_connect: bayan-apple
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.bayanuddua
+    scripts:
+      - name: Apply the latest app files (from bayan-latest.zip)
+        script: unzip -o bayan-latest.zip
+      - name: Set up code signing
+        script: xcode-project use-profiles
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Build the signed iPhone app
+        script: |
+          flutter build ipa --release \
+            --build-number=$PROJECT_BUILD_NUMBER \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+      email:
+        recipients:
+          - imtiaz.itp@gmail.com
+        notify:
+          success: true
+          failure: true
+
+  # Only checks that the app compiles for iPhone. Nothing to install.
   ios-build:
     name: Bayan-ud-Dua — iOS build
     max_build_duration: 60
