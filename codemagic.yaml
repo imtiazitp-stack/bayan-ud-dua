@@ -107,6 +107,8 @@ workflows:
     scripts:
       - name: Apply the latest app files (from bayan-latest.zip)
         script: unzip -o bayan-latest.zip
+      - name: What Apple said about earlier builds
+        script: python3 tools/apple_answer.py
       - name: Set up code signing
         script: xcode-project use-profiles
       - name: Get Flutter packages
@@ -128,6 +130,18 @@ workflows:
         notify:
           success: true
           failure: true
+
+  # Shows what Apple said about the uploaded builds. Builds nothing.
+  apple-answer:
+    name: Bayan-ud-Dua — Apple's answer
+    max_build_duration: 10
+    integrations:
+      app_store_connect: bayan-apple
+    scripts:
+      - name: Apply the latest app files (from bayan-latest.zip)
+        script: unzip -o bayan-latest.zip
+      - name: What Apple said about earlier builds
+        script: python3 tools/apple_answer.py
 
   # Only checks that the app compiles for iPhone. Nothing to install.
   ios-build:
